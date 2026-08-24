@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digit Neural Predictor</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      background: #0e1420;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #182131;
+      border: 1px solid #29364a;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 15px;
+    }
+
+    .prediction {
+      text-align: center;
+      font-size: 80px;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+
+    .confidence {
+      text-align: center;
+      color: #60a5fa;
+      font-size: 18px;
+    }
+
+    .status {
+      text-align: center;
+      color: #9ca3af;
+      margin-top: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin-top: 10px;
+      border: 1px solid #374151;
+      border-radius: 9px;
+      background: #0f172a;
+      color: white;
+      font-size: 18px;
+      text-align: center;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 9px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.reset {
+      background: #374151;
+    }
+
+    .probabilities {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .probability {
+      background: #0f172a;
+      padding: 12px 5px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .digit {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .percent {
+      color: #9ca3af;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .label {
+      color: #9ca3af;
+      font-size: 12px;
+    }
+
+    .value {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+
+    .warning {
+      color: #fbbf24;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 15px;
+    }
+
+    @media (max-width: 500px) {
+      body {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 15px;
+      }
+
+      .prediction {
+        font-size: 65px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Digit Neural Predictor</h1>
+
+  <div class="subtitle">
+    Neural-network digit analysis
+  </div>
+
+
+  <!-- PREDICTION -->
+
+  <div class="card">
+
+    <div id="prediction" class="prediction">
+      —
+    </div>
+
+    <div id="confidence" class="confidence">
+      Confidence: 0%
+    </div>
+
+    <div id="status" class="status">
+      Waiting for digits...
+    </div>
+
+  </div>
+
+
+  <!-- INPUT -->
+
+  <div class="card">
+
+    <h2>Enter Digit</h2>
+
+    <input
+      id="digitInput"
+      type="number"
+      min="0"
+      max="9"
+      step="1"
+      placeholder="Enter digit 0-9"
+    >
+
+    <button onclick="addDigit()">
+      ADD DIGIT
+    </button>
+
+    <button
+      class="reset"
+      onclick="resetModel()">
+      RESET
+    </button>
+
+    <div class="warning">
+      This is an experimental statistical model.
+      A prediction is not guaranteed to be correct.
+    </div>
+
+  </div>
+
+
+  <!-- PROBABILITIES -->
+
+  <div class="card">
+
+    <h2>Digit Probabilities</h2>
+
+    <div
+      id="probabilities"
+      class="probabilities">
+    </div>
+
+  </div>
+
+
+  <!-- STATISTICS -->
+
+  <div class="card">
+
+    <h2>Model Statistics</h2>
+
+    <div class="stats">
+
+      <div class="stat">
+        <div class="label">
+          Ticks Stored
+        </div>
+
+        <div
+          id="bufferSize"
+          class="value">
+          0
+        </div>
+      </div>
+
+
+      <div class="stat">
+        <div class="label">
+          Training Samples
+        </div>
+
+        <div
+          id="trainingSamples"
+          class="value">
+          0
+        </div>
+      </div>
+
+
+      <div class="stat">
+        <div class="label">
+          Pending Samples
+        </div>
+
+        <div
+          id="pendingSamples"
+          class="value">
+          0
+        </div>
+      </div>
+
+
+      <div class="stat">
+        <div class="label">
+          Training Loss
+        </div>
+
+        <div
+          id="loss"
+          class="value">
+          —
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   NEURAL NETWORK
+   ========================================================= */
+
+class NeuralNetwork {
+
+  constructor(
+    inputSize,
+    hiddenSizes,
+    outputSize,
+    learningRate = 0.001
+  ) {
+
+    this.inputSize = inputSize;
+    this.hiddenSizes = hiddenSizes;
+    this.outputSize = outputSize;
+    this.learningRate = learningRate;
+
+    this.weights = [];
+    this.biases = [];
+
+    const sizes = [
+      inputSize,
+      ...hiddenSizes,
+      outputSize
+    ];
+
+    for (
+      let i = 0;
+      i < sizes.length - 1;
+      i++
+    ) {
+
+      const scale =
+        Math.sqrt(2 / sizes[i]);
+
+      this.weights.push(
+        this.randomMatrix(
+          sizes[i + 1],
+          sizes[i],
+          scale
+        )
+      );
+
+      this.biases.push(
+        new Array(sizes[i + 1]).fill(0)
+      );
+    }
+
+    this.layerOutputs = [];
+    this.layerInputs = [];
+  }
+
+
+  randomMatrix(rows, cols, scale) {
+
+    return Array.from(
+      { length: rows },
+      () =>
+        Array.from(
+          { length: cols },
+          () =>
+            (Math.random() * 2 - 1) * scale
+        )
+    );
+  }
+
+
+  relu(x) {
+    return Math.max(0, x);
+  }
+
+
+  reluDerivative(x) {
+    return x > 0 ? 1 : 0;
+  }
+
+
+  softmax(values) {
+
+    const max =
+      Math.max(...values);
+
+    const exps =
+      values.map(
+        x => Math.exp(x - max)
+      );
+
+    const sum =
+      exps.reduce(
+        (a, b) => a + b,
+        0
+      );
+
+    return exps.map(
+      x => x / sum
+    );
+  }
+
+
+  matVecMul(matrix, vector) {
+
+    return matrix.map(row => {
+
+      let sum = 0;
+
+      for (
+        let i = 0;
+        i < row.length;
+        i++
+      ) {
+        sum +=
+          row[i] * vector[i];
+      }
+
+      return sum;
+    });
+  }
+
+
+  forward(input) {
+
+    let current =
+      [...input];
+
+    this.layerOutputs = [
+      current
+    ];
+
+    this.layerInputs = [];
+
+
+    for (
+      let layer = 0;
+      layer < this.weights.length;
+      layer++
+    ) {
+
+      const z =
+        this.matVecMul(
+          this.weights[layer],
+          current
+        ).map(
+          (value, index) =>
+            value +
+            this.biases[layer][index]
+        );
+
+
+      this.layerInputs.push(z);
+
+
+      if (
+        layer ===
+        this.weights.length - 1
+      ) {
+
+        current =
+          this.softmax(z);
+
+      } else {
+
+        current =
+          z.map(
+            value =>
+              this.relu(value)
+          );
+      }
+
+
+      this.layerOutputs.push(
+        current
+      );
+    }
+
+
+    return current;
+  }
+
+
+  backward(target) {
+
+    const layerCount =
+      this.weights.length;
+
+    const deltas =
+      new Array(layerCount);
+
+
+    const outputLayer =
+      layerCount - 1;
+
+
+    deltas[outputLayer] =
+      this.layerOutputs[
+        outputLayer + 1
+      ].map(
+        (prediction, index) =>
+          prediction -
+          target[index]
+      );
+
+
+    for (
+      let layer =
+        outputLayer - 1;
+      layer >= 0;
+      layer--
+    ) {
+
+      const delta = [];
+
+
+      for (
+        let neuron = 0;
+        neuron <
+        this.weights[layer].length;
+        neuron++
+      ) {
+
+        let error = 0;
+
+
+        for (
+          let next = 0;
+          next <
+          deltas[layer + 1].length;
+          next++
+        ) {
+
+          error +=
+            deltas[layer + 1][next] *
+            this.weights[layer + 1][next][neuron];
+        }
+
+
+        delta.push(
+          error *
+          this.reluDerivative(
+            this.layerInputs[layer][neuron]
+          )
+        );
+      }
+
+
+      deltas[layer] =
+        delta;
+    }
+
+
+    for (
+      let layer = 0;
+      layer < layerCount;
+      layer++
+    ) {
+
+      const previous =
+        this.layerOutputs[layer];
+
+
+      for (
+        let neuron = 0;
+        neuron <
+        this.weights[layer].length;
+        neuron++
+      ) {
+
+        for (
+          let input = 0;
+          input <
+          this.weights[layer][neuron].length;
+          input++
+        ) {
+
+          const gradient =
+            deltas[layer][neuron] *
+            previous[input];
+
+
+          this.weights[layer][neuron][input] -=
+            this.learningRate *
+            gradient;
+        }
+
+
+        this.biases[layer][neuron] -=
+          this.learningRate *
+          deltas[layer][neuron];
+      }
+    }
+  }
+
+
+  train(input, target) {
+
+    const output =
+      this.forward(input);
+
+    this.backward(target);
+
+
+    let loss = 0;
+
+
+    for (
+      let i = 0;
+      i < output.length;
+      i++
+    ) {
+
+      if (target[i] > 0) {
+
+        loss -=
+          target[i] *
+          Math.log(
+            Math.max(
+              output[i],
+              1e-10
+            )
+          );
+      }
+    }
+
+
+    return {
+      output,
+      loss
+    };
+  }
+
+
+  predict(input) {
+    return this.forward(input);
+  }
+
+}
+
+
+/* =========================================================
+   DIGIT PREDICTOR
+   ========================================================= */
+
+class DigitNeuralPredictor {
+
+  constructor() {
+
+    this.windowSize = 20;
+
+    this.batchSize = 32;
+
+    this.minTrainingSamples = 100;
+
+    this.tickBuffer = [];
+
+    this.trainingBatch = [];
+
+    this.totalTrainingSamples = 0;
+
+    this.lastTrainingLoss = null;
+
+
+    this.nn =
+      new NeuralNetwork(
+        this.getFeatureSize(),
+        [64, 32, 16],
+        10,
+        0.001
+      );
+  }
+
+
+  getFeatureSize() {
+
+    return (
+      this.windowSize +
+      10 +
+      10 +
+      1 +
+      10
+    );
+  }
+
+
+  extractFeatures(history) {
+
+    if (
+      history.length <
+      this.windowSize
+    ) {
+
+      return new Array(
+        this.getFeatureSize()
+      ).fill(0);
+    }
+
+
+    const recent =
+      history.slice(
+        -this.windowSize
+      );
+
+
+    const features = [];
+
+
+    /* Recent digits */
+
+    recent.forEach(
+      digit =>
+        features.push(
+          digit / 9
+        )
+    );
+
+
+    /* Frequency */
+
+    const last50 =
+      history.slice(-50);
+
+    const frequency =
+      new Array(10).fill(0);
+
+
+    last50.forEach(
+      digit =>
+        frequency[digit]++
+    );
+
+
+    last50.length || 1;
+
+
+    frequency.forEach(
+      count =>
+        features.push(
+          count /
+          Math.max(
+            last50.length,
+            1
+          )
+        )
+    );
+
+
+    /* Markov */
+
+    const lastDigit =
+      recent[
+        recent.length - 1
+      ];
+
+
+    const transitions =
+      new Array(10).fill(0);
+
+
+    for (
+      let i = 1;
+      i < history.length;
+      i++
+    ) {
+
+      if (
+        history[i - 1] ===
+        lastDigit
+      ) {
+
+        transitions[
+          history[i]
+        ]++;
+      }
+    }
+
+
+    const total =
+      transitions.reduce(
+        (a, b) => a + b,
+        0
+      );
+
+
+    if (total > 0) {
+
+      transitions.forEach(
+        value =>
+          features.push(
+            value / total
+          )
+      );
+
+    } else {
+
+      for (
+        let i = 0;
+        i < 10;
+        i++
+      ) {
+
+        features.push(0.1);
+      }
+    }
+
+
+    /* Streak */
+
+    let streak = 1;
+
+
+    for (
+      let i =
+        recent.length - 2;
+      i >= 0;
+      i--
+    ) {
+
+      if (
+        recent[i] ===
+        lastDigit
+      ) {
+
+        streak++;
+
+      } else {
+
+        break;
+      }
+    }
+
+
+    features.push(
+      Math.min(
+        streak,
+        20
+      ) / 20
+    );
+
+
+    /* Gaps */
+
+    for (
+      let digit = 0;
+      digit < 10;
+      digit++
+    ) {
+
+      let gap = 50;
+
+
+      for (
+        let i =
+          history.length - 1;
+        i >= 0;
+        i--
+      ) {
+
+        if (
+          history[i] === digit
+        ) {
+
+          gap =
+            Math.min(
+              history.length -
+              1 -
+              i,
+              50
+            );
+
+          break;
+        }
+      }
+
+
+      features.push(
+        gap / 50
+      );
+    }
+
+
+    return features;
+  }
+
+
+  update(digit) {
+
+    digit =
+      Number(digit);
+
+
+    if (
+      !Number.isInteger(digit) ||
+      digit < 0 ||
+      digit > 9
+    ) {
+
+      return false;
+    }
+
+
+    this.tickBuffer.push(
+      digit
+    );
+
+
+    if (
+      this.tickBuffer.length >
+      1000
+    ) {
+
+      this.tickBuffer.shift();
+    }
+
+
+    if (
+      this.tickBuffer.length >
+      this.windowSize
+    ) {
+
+      const history =
+        this.tickBuffer.slice(
+          0,
+          -1
+        );
+
+
+      const features =
+        this.extractFeatures(
+          history
+        );
+
+
+      const target =
+        new Array(10).fill(0);
+
+
+      target[digit] = 1;
+
+
+      this.trainingBatch.push({
+        features,
+        target
+      });
+
+
+      this.totalTrainingSamples++;
+
+
+      if (
+        this.totalTrainingSamples >=
+        this.minTrainingSamples &&
+        this.trainingBatch.length >=
+        this.batchSize
+      ) {
+
+        this.trainBatch();
+      }
+    }
+
+
+    return true;
+  }
+
+
+  trainBatch() {
+
+    if (
+      this.trainingBatch.length === 0
+    ) {
+
+      return;
+    }
+
+
+    let totalLoss = 0;
+
+
+    for (
+      const sample of
+      this.trainingBatch
+    ) {
+
+      const result =
+        this.nn.train(
+          sample.features,
+          sample.target
+        );
+
+
+      totalLoss +=
+        result.loss;
+    }
+
+
+    this.lastTrainingLoss =
+      totalLoss /
+      this.trainingBatch.length;
+
+
+    this.trainingBatch = [];
+  }
+
+
+  predict() {
+
+    if (
+      this.tickBuffer.length <
+      this.windowSize
+    ) {
+
+      return {
+
+        ready: false,
+
+        digit: -1,
+
+        probabilities:
+          new Array(10).fill(0.1),
+
+        confidence: 0
+      };
+    }
+
+
+    const features =
+      this.extractFeatures(
+        this.tickBuffer
+      );
+
+
+    const probabilities =
+      this.nn.predict(
+        features
+      );
+
+
+    let bestDigit = 0;
+
+    let bestProbability =
+      probabilities[0];
+
+
+    for (
+      let i = 1;
+      i < probabilities.length;
+      i++
+    ) {
+
+      if (
+        probabilities[i] >
+        bestProbability
+      ) {
+
+        bestProbability =
+          probabilities[i];
+
+        bestDigit = i;
+      }
+    }
+
+
+    const confidence =
+      Math.max(
+        0,
+        Math.min(
+          1,
+          (bestProbability - 0.1) /
+          0.9
+        )
+      );
+
+
+    return {
+
+      ready: true,
+
+      digit: bestDigit,
+
+      probabilities,
+
+      confidence
+    };
+  }
+
+
+  reset() {
+
+    this.tickBuffer = [];
+
+    this.trainingBatch = [];
+
+    this.totalTrainingSamples = 0;
+
+    this.lastTrainingLoss = null;
+
+
+    this.nn =
+      new NeuralNetwork(
+        this.getFeatureSize(),
+        [64, 32, 16],
+        10,
+        0.001
+      );
+  }
+
+}
+
+
+/* =========================================================
+   APPLICATION
+   ========================================================= */
+
+const predictor =
+  new DigitNeuralPredictor();
+
+
+function addDigit() {
+
+  const input =
+    document.getElementById(
+      "digitInput"
+    );
+
+
+  const digit =
+    Number(input.value);
+
+
+  if (
+    !Number.isInteger(digit) ||
+    digit < 0 ||
+    digit > 9
+  ) {
+
+    alert(
+      "Enter a digit from 0 to 9."
+    );
+
+    return;
+  }
+
+
+  predictor.update(
+    digit
+  );
+
+
+  input.value = "";
+
+
+  updatePage();
+}
+
+
+function resetModel() {
+
+  predictor.reset();
+
+  updatePage();
+}
+
+
+function updatePage() {
+
+  const result =
+    predictor.predict();
+
+
+  const prediction =
+    document.getElementById(
+      "prediction"
+    );
+
+
+  const confidence =
+    document.getElementById(
+      "confidence"
+    );
+
+
+  const status =
+    document.getElementById(
+      "status"
+    );
+
+
+  if (!result.ready) {
+
+    prediction.textContent =
+      "—";
+
+
+    confidence.textContent =
+      "Confidence: 0%";
+
+
+    status.textContent =
+      "Enter at least 20 digits.";
+
+  } else {
+
+    prediction.textContent =
+      result.digit;
+
+
+    confidence.textContent =
+      "Confidence: " +
+      (
+        result.confidence *
+        100
+      ).toFixed(2) +
+      "%";
+
+
+    status.textContent =
+      "Prediction available";
+  }
+
+
+  updateProbabilities(
+    result.probabilities
+  );
+
+
+  document.getElementById(
+    "bufferSize"
+  ).textContent =
+    predictor.tickBuffer.length;
+
+
+  document.getElementById(
+    "trainingSamples"
+  ).textContent =
+    predictor.totalTrainingSamples;
+
+
+  document.getElementById(
+    "pendingSamples"
+  ).textContent =
+    predictor.trainingBatch.length;
+
+
+  document.getElementById(
+    "loss"
+  ).textContent =
+    predictor.lastTrainingLoss === null
+      ? "—"
+      : predictor.lastTrainingLoss.toFixed(4);
+}
+
+
+function updateProbabilities(
+  probabilities
+) {
+
+  const container =
+    document.getElementById(
+      "probabilities"
+    );
+
+
+  container.innerHTML = "";
+
+
+  probabilities.forEach(
+    (probability, digit) => {
+
+      const box =
+        document.createElement(
+          "div"
+        );
+
+
+      box.className =
+        "probability";
+
+
+      box.innerHTML =
+        "<div class='digit'>" +
+        digit +
+        "</div>" +
+
+        "<div class='percent'>" +
+        (
+          probability * 100
+        ).toFixed(1) +
+        "%" +
+        "</div>";
+
+
+      container.appendChild(
+        box
+      );
+    }
+  );
+}
+
+
+/* Enter key */
+
+document
+  .getElementById(
+    "digitInput"
+  )
+  .addEventListener(
+    "keydown",
+    function(event) {
+
+      if (
+        event.key === "Enter"
+      ) {
+
+        addDigit();
+      }
+    }
+  );
+
+
+/* Initial display */
+
+updatePage();
+
+</script>
+
+</body>
+</html>
